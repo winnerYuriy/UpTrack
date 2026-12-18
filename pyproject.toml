@@ -29,6 +29,9 @@ path = "src"
 
 [tool.flet.android]
 adaptive_icon_background = "#0E1116"
+# Окремий APK під кожну архітектуру: менший файл для телефона
+split_per_abi = true
+target_arch = ["arm64-v8a", "armeabi-v7a"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

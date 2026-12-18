@@ -9,6 +9,9 @@ concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -48,9 +51,20 @@ jobs:
         run: |
           ls -la build/apk
           mkdir -p out
-          cp build/apk/*.apk out/UpTrack-0.1.${{ github.run_number }}.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UpTrack-apk
-          path: out/*.apk
-          retention-days: 30
+          for f in build/apk/*.apk; do
+            abi=$(basename "$f" .apk | sed -E 's/^uptrack-?//; s/^app-//; s/-release$//')
+            cp "$f" "out/UpTrack-0.1.${{ github.run_number }}${abi:+-$abi}.apk"
+          done
+          ls -la out
+      # APK кладемо в Releases: сховище артефактів Actions на акаунті переповнене,
+      # а файли релізів у нього не рахуються.
+      - name: Опублікувати APK у Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" out/*.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "UpTrack 0.1.${{ github.run_number }}" \
+            --prerelease \
+            --notes "Автоматична збірка з коміту ${{ github.sha }}. Для більшості телефонів — файл arm64-v8a; для старих 32-бітних — armeabi-v7a."
