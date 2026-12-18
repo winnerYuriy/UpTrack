@@ -70,7 +70,7 @@ def test_statuses_and_progress(monkeypatch):
     assert by["putty"].status == STATUS_ERROR
     assert by["putty"].error == "Немає з'єднання"
     assert by["CBS220-24P-4G"].status == STATUS_ERROR
-    assert by["CBS220-24P-4G"].error == "HTTP 503"
+    assert by["CBS220-24P-4G"].error == "Помилка сайту (HTTP 503)"
     assert by["CBS220-24P-4G"].group == "Cisco"
     assert by["CBS220-24P-4G"].display_name == "Cisco CBS220-24P-4G"
     assert progress[0] == (0, 5) and progress[-1] == (5, 5)

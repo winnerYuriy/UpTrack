@@ -46,14 +46,14 @@ jobs:
         run: >
           flet build apk --yes --verbose
           --build-number ${{ github.run_number }}
-          --build-version 0.1.${{ github.run_number }}
+          --build-version 0.2.${{ github.run_number }}
       - name: Перейменувати APK
         run: |
           ls -la build/apk
           mkdir -p out
           for f in build/apk/*.apk; do
             abi=$(basename "$f" .apk | sed -E 's/^uptrack-?//; s/^app-//; s/-release$//')
-            cp "$f" "out/UpTrack-0.1.${{ github.run_number }}${abi:+-$abi}.apk"
+            cp "$f" "out/UpTrack-0.2.${{ github.run_number }}${abi:+-$abi}.apk"
           done
           ls -la out
       # APK кладемо в Releases: сховище артефактів Actions на акаунті переповнене,
@@ -65,6 +65,6 @@ jobs:
           gh release create "build-${{ github.run_number }}" out/*.apk \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "UpTrack 0.1.${{ github.run_number }}" \
+            --title "UpTrack 0.2.${{ github.run_number }}" \
             --prerelease \
             --notes "Автоматична збірка з коміту ${{ github.sha }}. Для більшості телефонів — файл arm64-v8a; для старих 32-бітних — armeabi-v7a."

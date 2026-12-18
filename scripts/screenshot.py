@@ -24,8 +24,9 @@ with sync_playwright() as p:
     # Перевірка запускається автоматично (UPTRACK_AUTOCHECK=1); чекаємо на результат
     time.sleep(110)
     page.screenshot(path=f"{out}/2-results.jpg", type="jpeg", quality=80)
-    # Вкладка «Зміни» — права половина нижньої панелі
-    page.mouse.click(309, 880)
-    time.sleep(3)
-    page.screenshot(path=f"{out}/3-history.jpg", type="jpeg", quality=80)
+    # Вкладки нижньої панелі: Версії, Зміни, Джерела, Налаштування (4 рівні частини)
+    for n, (x, name) in enumerate([(154, "history"), (257, "sources"), (360, "settings")], 3):
+        page.mouse.click(x, 880)
+        time.sleep(3)
+        page.screenshot(path=f"{out}/{n}-{name}.jpg", type="jpeg", quality=80)
     browser.close()

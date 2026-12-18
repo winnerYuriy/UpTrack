@@ -1,12 +1,13 @@
 [project]
 name = "uptrack"
-version = "0.1.0"
+version = "0.2.0"
 description = "UpTrack — перевірка найновіших версій прошивок і програм"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "winnerYuriy" }]
 dependencies = [
   "flet==1.1.4",
+  "flet-notifications==1.1.4",
   "requests>=2.32",
   "packaging>=24",
 ]
@@ -32,6 +33,21 @@ adaptive_icon_background = "#0E1116"
 # Окремий APK під кожну архітектуру: менший файл для телефона
 split_per_abi = true
 target_arch = ["arm64-v8a", "armeabi-v7a"]
+# Значок сповіщень (білий силует) — src/android_res/drawable-*/ic_stat_uptrack.png
+res_dir = "android_res"
+
+[tool.flet.android.permission]
+"android.permission.POST_NOTIFICATIONS" = true
+"android.permission.FOREGROUND_SERVICE" = true
+"android.permission.FOREGROUND_SERVICE_SPECIAL_USE" = true
+
+# Фонова служба flet-notifications: тримає процес живим для автоперевірки
+[tool.flet.android.service."com.dexterous.flutterlocalnotifications.ForegroundService"]
+exported = false
+foregroundServiceType = "specialUse"
+
+[tool.flet.android.service."com.dexterous.flutterlocalnotifications.ForegroundService".property]
+"android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" = "Periodic check of firmware and software versions on sites chosen by the user, with a notification when a new version appears"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

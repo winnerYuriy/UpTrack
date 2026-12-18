@@ -122,7 +122,11 @@ def fetch_page(url: str, session: requests.Session) -> tuple[str | None, str | N
     except requests.exceptions.HTTPError as e:
         code = e.response.status_code if e.response is not None else "?"
         logger.error("HTTP-помилка %s: %s", url, e)
-        return None, f"HTTP {code}"
+        if code in (401, 403):
+            return None, f"Сайт відмовив у доступі (HTTP {code})"
+        if code == 404:
+            return None, "Сторінку не знайдено (HTTP 404)"
+        return None, f"Помилка сайту (HTTP {code})"
     except requests.exceptions.Timeout:
         logger.error("Таймаут %s", url)
         return None, "Таймаут"

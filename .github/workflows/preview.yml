@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
       - name: Залежності
         run: |
-          pip install flet==1.1.4 flet-web==1.1.4 requests packaging playwright
+          pip install flet==1.1.4 flet-web==1.1.4 flet-notifications==1.1.4 requests packaging playwright
           python -m playwright install --with-deps chromium
       - name: Справжня перевірка з консолі
         run: |
