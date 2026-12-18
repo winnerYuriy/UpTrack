@@ -46,6 +46,26 @@ jobs:
         run: |
           printf 'BUILD = %s\nVERSION = "0.2.%s"\n' "${{ github.run_number }}" "${{ github.run_number }}" > src/uptrack/_build.py
           cat src/uptrack/_build.py
+      # Один постійний ключ підпису, щоб нові APK ставали поверх старих.
+      # Секрети: ANDROID_KEYSTORE_BASE64 (base64 від .jks) і ANDROID_KEYSTORE_PASSWORD,
+      # псевдонім ключа — upload. Без секретів збірка підписується тимчасовим ключем.
+      - name: Підготувати ключ підпису
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            {
+              echo "FLET_ANDROID_SIGNING_KEY_STORE=$RUNNER_TEMP/upload.jks"
+              echo "FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "FLET_ANDROID_SIGNING_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "FLET_ANDROID_SIGNING_KEY_ALIAS=upload"
+            } >> "$GITHUB_ENV"
+            echo "Підпис постійним ключем"
+          else
+            echo "::warning::Секрету ANDROID_KEYSTORE_BASE64 немає: APK підписано тимчасовим ключем і поверх попередньої версії він не встановиться"
+          fi
       - name: Зібрати APK
         run: >
           flet build apk --yes --verbose

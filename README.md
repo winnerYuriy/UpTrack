@@ -68,9 +68,26 @@ flet build apk --yes
 Flet сам завантажить Flutter SDK, JDK і Android SDK при першій збірці
 (кілька гігабайт).
 
-APK підписаний налагоджувальним ключем — його можна ставити на телефон
-напряму («Дозволити встановлення з невідомих джерел»). Для Google Play
-знадобиться власний ключ підпису.
+### Ключ підпису
+
+Щоб нова версія ставала поверх старої, усі збірки мають бути підписані
+одним ключем. Створіть його один раз на своєму ПК і збережіть копію:
+
+```bash
+keytool -genkeypair -v -keystore ~/uptrack-upload.jks -storetype PKCS12 \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Додайте два секрети в репозиторій (Settings → Secrets and variables → Actions)
+або через `gh`:
+
+```bash
+base64 -w0 ~/uptrack-upload.jks | gh secret set ANDROID_KEYSTORE_BASE64 -R winnerYuriy/UpTrack
+gh secret set ANDROID_KEYSTORE_PASSWORD -R winnerYuriy/UpTrack
+```
+
+Без цих секретів збірка підписується тимчасовим ключем, і перед
+встановленням треба видалити попередню версію.
 
 ## Workflow «Перевірка джерел і знімок екрана»
 
