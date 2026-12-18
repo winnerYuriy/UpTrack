@@ -9,4 +9,6 @@ import flet as ft  # noqa: E402
 
 import main  # noqa: E402
 
-ft.run(main.main, view=None, host="127.0.0.1", port=8550)
+import os  # noqa: E402
+
+ft.run(main.main, view=None, host="127.0.0.1", port=int(os.environ.get("PORT", "8550")))

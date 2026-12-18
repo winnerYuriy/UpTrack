@@ -223,6 +223,14 @@ async def main(page: ft.Page) -> None:
 
     if os.environ.get("UPTRACK_DEMO") == "1":
         store.last_report = demo_report()
+        store.history = [
+            {"date": "2026-12-12T09:15:00", "name": "php", "old": "8.5.5", "new": "8.5.6"},
+            {"date": "2026-12-16T21:40:00", "name": "zabbix", "old": "7.4.9", "new": "7.4.10"},
+            {"date": store.last_report.checked_at, "name": "Cisco catalyst1000",
+             "old": "15.2(7)E12", "new": "15.2(7)E13"},
+            {"date": store.last_report.checked_at, "name": "mikrotik",
+             "old": "7.22.2", "new": "7.22.3"},
+        ]
 
     state = {"checking": False, "filter": "all", "tab": 0, "update": None,
              "update_msg": ""}

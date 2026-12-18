@@ -9,6 +9,7 @@ import time
 from playwright.sync_api import sync_playwright
 
 url, out = sys.argv[1], sys.argv[2]
+demo = len(sys.argv) > 3 and sys.argv[3] == "demo"
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -20,6 +21,13 @@ with sync_playwright() as p:
         except Exception:
             time.sleep(2)
     time.sleep(8)
+    if demo:
+        page.screenshot(path=f"{out}/demo-versions.jpg", type="jpeg", quality=85)
+        page.mouse.click(154, 880)
+        time.sleep(3)
+        page.screenshot(path=f"{out}/demo-history.jpg", type="jpeg", quality=85)
+        browser.close()
+        sys.exit(0)
     page.screenshot(path=f"{out}/1-start.jpg", type="jpeg", quality=80)
     # Перевірка запускається автоматично (UPTRACK_AUTOCHECK=1); чекаємо на результат
     time.sleep(110)
