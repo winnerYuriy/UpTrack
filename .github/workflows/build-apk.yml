@@ -1,0 +1,56 @@
+name: Збірка APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Тести ядра
+        run: |
+          pip install requests packaging pytest
+          python -m pytest -q
+
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Встановити Flet CLI
+        run: pip install flet-cli==1.1.4
+      - name: Зібрати APK
+        run: >
+          flet build apk --yes --verbose
+          --build-number ${{ github.run_number }}
+          --build-version 0.1.${{ github.run_number }}
+      - name: Перейменувати APK
+        run: |
+          ls -la build/apk
+          mkdir -p out
+          cp build/apk/*.apk out/UpTrack-0.1.${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UpTrack-apk
+          path: out/*.apk
+          retention-days: 30
