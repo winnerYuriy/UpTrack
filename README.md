@@ -70,21 +70,11 @@ Flet сам завантажить Flutter SDK, JDK і Android SDK при пер
 
 ### Ключ підпису
 
-Щоб нова версія ставала поверх старої, усі збірки мають бути підписані
-одним ключем. Створіть його один раз на своєму ПК і збережіть копію:
-
-```bash
-keytool -genkeypair -v -keystore ~/uptrack-upload.jks -storetype PKCS12 \
-  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-```
-
-Додайте два секрети в репозиторій (Settings → Secrets and variables → Actions)
-або через `gh`:
-
-```bash
-base64 -w0 ~/uptrack-upload.jks | gh secret set ANDROID_KEYSTORE_BASE64 -R winnerYuriy/UpTrack
-gh secret set ANDROID_KEYSTORE_PASSWORD -R winnerYuriy/UpTrack
-```
+Усі збірки підписуються одним ключем, тому нова версія стає поверх старої.
+Ключ зберігається в секретах репозиторію (Settings → Secrets and variables
+→ Actions): `ANDROID_KEYSTORE_B64` (base64 від `.jks`),
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. Копію `.jks` і пароль
+тримайте в безпечному місці: без них оновити встановлений додаток не вийде.
 
 Без цих секретів збірка підписується тимчасовим ключем, і перед
 встановленням треба видалити попередню версію.
