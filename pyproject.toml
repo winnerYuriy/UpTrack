@@ -34,7 +34,7 @@ adaptive_icon_background = "#0E1116"
 split_per_abi = true
 target_arch = ["arm64-v8a", "armeabi-v7a"]
 # Значок сповіщень (білий силует) — src/android_res/drawable-*/ic_stat_uptrack.png
-res_dir = "android_res"
+res_dir = "src/android_res"
 
 [tool.flet.android.permission]
 "android.permission.POST_NOTIFICATIONS" = true
