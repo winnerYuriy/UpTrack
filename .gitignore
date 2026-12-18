@@ -7,3 +7,4 @@ dist/
 .pytest_cache/
 *.apk
 *.aab
+src/uptrack/_build.py

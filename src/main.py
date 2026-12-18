@@ -35,6 +35,7 @@ from uptrack.schedule import (
 )
 from uptrack.sources import SOURCES
 from uptrack.storage import Store, validate_source
+from uptrack.updater import BUILD, VERSION, UpdateError, check_for_update
 
 try:  # сповіщення є в APK; без пакета додаток працює, лише без сповіщень
     import flet_notifications as ftn
@@ -72,6 +73,7 @@ NOTIF_REMINDER = 1002    # запасне нагадування, якщо Andro
 NOTIF_NEW = 1003         # знайдено нові версії
 NOTIF_PROBLEMS = 1004    # не вдалося перевірити
 NOTIF_TEST = 1005
+NOTIF_APP_UPDATE = 1006
 
 CH_UPDATES = "updates"
 CH_SERVICE = "service"
@@ -222,7 +224,8 @@ async def main(page: ft.Page) -> None:
     if os.environ.get("UPTRACK_DEMO") == "1":
         store.last_report = demo_report()
 
-    state = {"checking": False, "filter": "all", "tab": 0}
+    state = {"checking": False, "filter": "all", "tab": 0, "update": None,
+             "update_msg": ""}
 
     # ====================== СПОВІЩЕННЯ ======================
     notif = None
@@ -231,6 +234,10 @@ async def main(page: ft.Page) -> None:
         payload = getattr(e, "payload", None) or ""
         if payload == "check":
             await run_check()
+        elif payload == "update":
+            state["tab"] = 0
+            page.navigation_bar.selected_index = 0
+            render()
         elif payload == "new":
             state["tab"] = 0
             state["filter"] = "new"
@@ -431,6 +438,63 @@ async def main(page: ft.Page) -> None:
     )
     versions_list = ft.ListView(expand=True, spacing=6,
                                 padding=ft.Padding.only(left=16, right=16, bottom=96))
+    update_banner = ft.Container(visible=False)
+
+    async def download_update(e=None):
+        info = state["update"]
+        if info:
+            await open_url(info.apk_url or info.page_url)
+
+    def render_banner():
+        info = state["update"]
+        update_banner.visible = info is not None
+        if not info:
+            return
+        update_banner.padding = ft.Padding.only(left=16, right=16, top=6, bottom=2)
+        update_banner.content = ft.Container(
+            padding=ft.Padding.only(left=14, right=8, top=10, bottom=10),
+            border_radius=14,
+            bgcolor=ACCENT_SOFT,
+            border=ft.Border.all(1, ACCENT),
+            content=ft.Row(
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Icon(ft.Icons.SYSTEM_UPDATE_ROUNDED, color=ACCENT, size=22),
+                    ft.Column(spacing=0, expand=True, controls=[
+                        ft.Text(f"Доступна версія {info.version}", size=14,
+                                weight=ft.FontWeight.W_700, color=TEXT),
+                        ft.Text(f"У вас {VERSION}", size=12, color=MUTED),
+                    ]),
+                    ft.FilledButton("Завантажити", on_click=download_update,
+                                    style=ft.ButtonStyle(bgcolor=ACCENT, color=BG)),
+                ],
+            ),
+        )
+
+    async def run_update_check(e=None, silent: bool = False):
+        if not silent:
+            state["update_msg"] = "Перевіряю…"
+            render()
+        try:
+            info = await asyncio.to_thread(check_for_update, BUILD)
+        except UpdateError as ex:
+            state["update_msg"] = str(ex)
+            if not silent:
+                render()
+            return
+        except Exception as ex:  # noqa: BLE001
+            logger.exception("Перевірка оновлень")
+            state["update_msg"] = f"Помилка: {ex}"
+            if not silent:
+                render()
+            return
+        state["update"] = info
+        state["update_msg"] = (f"Доступна версія {info.version}" if info
+                               else "У вас найновіша версія")
+        render()
+        if info and silent and notif:
+            await notify_system(NOTIF_APP_UPDATE, "Оновлення UpTrack",
+                                f"Доступна версія {info.version}", "update")
 
     def result_row(r) -> ft.Control:
         is_new = r.status == STATUS_NEW
@@ -825,6 +889,7 @@ async def main(page: ft.Page) -> None:
         segments=[ft.Segment(value=str(h), label=ft.Text(f"{h} год")) for h in INTERVALS_HOURS],
     )
     problems_switch = ft.Switch(active_color=ACCENT)
+    updates_switch = ft.Switch(active_color=ACCENT)
     next_text = ft.Text("", size=13, color=MUTED)
     settings_list = ft.ListView(expand=True, spacing=0,
                                 padding=ft.Padding.only(left=16, right=16, top=4, bottom=40))
@@ -862,6 +927,9 @@ async def main(page: ft.Page) -> None:
     def on_problems_change(e):
         store.update_settings(notify_problems=bool(problems_switch.value))
 
+    def on_updates_change(e):
+        store.update_settings(check_updates=bool(updates_switch.value))
+
     async def send_test(e):
         if not notif:
             notify("Сповіщення на цьому пристрої недоступні")
@@ -877,6 +945,7 @@ async def main(page: ft.Page) -> None:
     auto_switch.on_change = on_auto_change
     interval_btn.on_change = on_interval_change
     problems_switch.on_change = on_problems_change
+    updates_switch.on_change = on_updates_change
 
     def setting_row(title: str, sub: str, control: ft.Control) -> ft.Control:
         return ft.Row(
@@ -894,6 +963,7 @@ async def main(page: ft.Page) -> None:
         st = store.settings
         auto_switch.value = st["auto_check"]
         problems_switch.value = st["notify_problems"]
+        updates_switch.value = st["check_updates"]
         interval_btn.selected = [str(st["interval_hours"])]
         interval_btn.disabled = not st["auto_check"]
         last = store.last_report.checked_at if store.last_report else None
@@ -930,19 +1000,38 @@ async def main(page: ft.Page) -> None:
             section_title("Сповіщення"),
             card(setting_row("Тестове сповіщення", "Перевірити, що сповіщення приходять",
                              ft.TextButton("Надіслати", on_click=send_test))),
-            section_title("Про додаток"),
+            section_title("Оновлення UpTrack"),
             card(
                 ft.Row(spacing=12, controls=[
                     ft.Container(width=40, height=40, border_radius=12, bgcolor=ACCENT_SOFT,
                                  alignment=ft.Alignment.CENTER,
                                  content=ft.Icon(ft.Icons.RADAR_ROUNDED, color=ACCENT, size=22)),
-                    ft.Column(spacing=0, controls=[
+                    ft.Column(spacing=0, expand=True, controls=[
                         ft.Text("UpTrack", size=15, weight=ft.FontWeight.W_700, color=TEXT),
-                        ft.Text(f"Версія {__version__}", size=12, color=MUTED),
+                        ft.Text(f"Версія {VERSION}" + (f" · збірка {BUILD}" if BUILD else ""),
+                                size=12, color=MUTED),
                     ]),
+                    ft.TextButton("Перевірити", on_click=run_update_check),
                 ]),
-                ft.Text("Перевіряє найновіші версії прошивок і програм. "
-                        "Усі дані зберігаються лише на цьому пристрої.", size=13, color=MUTED),
+                *([ft.Text(state["update_msg"], size=13,
+                           color=ACCENT if state["update"] else MUTED)]
+                  if state["update_msg"] else []),
+                *([ft.FilledButton(f"Завантажити {state['update'].version}",
+                                   icon=ft.Icons.DOWNLOAD_ROUNDED, on_click=download_update,
+                                   style=ft.ButtonStyle(bgcolor=ACCENT, color=BG))]
+                  if state["update"] else []),
+                ft.Divider(height=1, color=BORDER),
+                setting_row("Перевіряти при запуску",
+                            "Сповістити, коли вийде нова збірка", updates_switch),
+            ),
+            ft.Container(
+                padding=ft.Padding.only(left=4, right=4, top=10),
+                content=ft.Text(
+                    "Нова версія встановлюється поверх старої, джерела й історія зберігаються. "
+                    "Перевіряє найновіші версії прошивок і програм; усі дані — лише на "
+                    "цьому пристрої.",
+                    size=12, color=MUTED,
+                ),
             ),
         ]
 
@@ -951,6 +1040,7 @@ async def main(page: ft.Page) -> None:
         expand=True,
         spacing=0,
         controls=[
+            update_banner,
             ft.Container(padding=ft.Padding.symmetric(horizontal=16, vertical=4),
                          content=stats_row),
             ft.Container(padding=ft.Padding.only(left=16, right=16, top=10, bottom=2),
@@ -980,6 +1070,7 @@ async def main(page: ft.Page) -> None:
             subtitle.value = "Автоперевірка і сповіщення"
             header_actions.controls = []
 
+        render_banner()
         render_versions()
         render_history()
         render_sources()
@@ -1110,6 +1201,8 @@ async def main(page: ft.Page) -> None:
         await ensure_channels()
         await start_background()
     page.run_task(scheduler_loop)
+    if store.settings["check_updates"] and BUILD:
+        page.run_task(run_update_check, None, True)
 
     last = store.last_report.checked_at if store.last_report else None
     if os.environ.get("UPTRACK_AUTOCHECK") == "1" or (

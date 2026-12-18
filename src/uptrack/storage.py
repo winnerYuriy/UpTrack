@@ -28,6 +28,7 @@ DEFAULT_SETTINGS = {
     "auto_check": False,
     "interval_hours": DEFAULT_INTERVAL_HOURS,
     "notify_problems": False,
+    "check_updates": True,
 }
 
 
