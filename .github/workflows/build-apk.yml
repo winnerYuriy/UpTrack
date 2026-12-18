@@ -87,7 +87,8 @@ jobs:
           AS=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           for f in out/*.apk; do
             echo "== $f"
-            "$AS" verify --print-certs "$f" | grep -E "Signer #1 certificate (DN|SHA-256)"
+            "$AS" verify --print-certs "$f" > "$RUNNER_TEMP/certs.txt"
+            grep -E "certificate (DN|SHA-256 digest)" "$RUNNER_TEMP/certs.txt" | sort -u
           done
       # APK кладемо в Releases: сховище артефактів Actions на акаунті переповнене,
       # а файли релізів у нього не рахуються.
